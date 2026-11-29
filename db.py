@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(document_id);
 """
 
 
-def Connect():
+def conectar():
     os.makedirs(config.PDF_DIR, exist_ok=True)
     conn = sqlite3.connect(config.DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -54,7 +54,7 @@ def Connect():
 
 
 if __name__ == "__main__":
-    conn = Connect()
+    conn = conectar()
 
     try:
         rows = conn.execute("SELECT id, url FROM sources ORDER BY id").fetchall()

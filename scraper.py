@@ -244,7 +244,7 @@ def Main():
     subparsers.add_parser("status", help="resumen de documentos")
 
     args = parser.parse_args()
-    conn = db.Connect()
+    conn = db.conectar()
     session = NewSession()
 
     try:

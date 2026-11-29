@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buscador de actas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4" style="max-width: 900px;">
+  <h1 class="h3 mb-1">Buscador de actas</h1>
+  <p class="text-muted">Facultad Interdisciplinaria de Ingeniería · {{ indice.n_documentos }} documentos indexados{% if sin_texto %} · {{ sin_texto }} sin texto extraíble{% endif %}</p>
+
+  <form method="get" class="row g-2 mb-4">
+    <div class="col-12 col-md-7">
+      <input type="search" name="q" value="{{ q }}" autocomplete="off" class="form-control form-control-lg" placeholder="Escribe tu búsqueda..." autofocus>
+    </div>
+    <div class="col-6 col-md-3">
+      <select name="umbral" autocomplete="off" class="form-select form-select-lg">
+        {% for v, et in [(0.9, 'Estricta (90%)'), (0.75, 'Normal (75%)'), (0.6, 'Flexible (60%)')] %}
+        <option value="{{ v }}" {% if umbral == v %}selected{% endif %}>{{ et }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2 d-grid">
+      <button class="btn btn-primary btn-lg">Buscar</button>
+    </div>
+  </form>
+
+  {% if not indice.chunks %}
+    <div class="alert alert-warning">Todavía no hay documentos indexados. Ejecuta <code>python scraper.py run</code> y después <code>python indexer.py</code>.</div>
+  {% elif enviada and not q %}
+    <div class="alert alert-warning">Escribe una consulta para buscar.</div>
+  {% elif enviada and not resultados %}
+    <div class="alert alert-info">No se encontraron coincidencias para <strong>{{ q }}</strong>. Prueba con otras palabras o con una similitud más flexible.</div>
+  {% elif resultados %}
+    <p class="text-muted">{{ total }} acta{{ '' if total == 1 else 's' }} con coincidencias{% if total_paginas > 1 %} · mostrando {{ primero }}–{{ ultimo }} (página {{ pagina }} de {{ total_paginas }}){% endif %}</p>
+    {% for r in resultados %}
+    <div class="card mb-3 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <h2 class="h5 mb-1">{{ r.titulo }} <span class="badge text-bg-secondary fw-normal">pág. {{ r.pagina }}</span></h2>
+          <span class="badge {{ 'text-bg-success' if r.porcentaje >= 90 else 'text-bg-warning' }}">{{ r.porcentaje }}%</span>
+        </div>
+        <div class="progress mb-2" style="height: 4px;"><div class="progress-bar" style="width: {{ r.porcentaje }}%"></div></div>
+        <p class="mb-2">{% if r.puntos_ini %}… {% endif %}{{ r.antes }}<mark>{{ r.coincidencia }}</mark>{{ r.despues }}{% if r.puntos_fin %} …{% endif %}</p>
+        <a href="{{ r.url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">Abrir PDF original</a>
+
+        {% if r.otras %}
+        <details class="mt-3">
+          <summary class="small text-muted">También aparece en {{ r.otras|length }} página{{ '' if r.otras|length == 1 else 's' }} más</summary>
+          {% for o in r.otras %}
+          <div class="border-top pt-2 mt-2 small">
+            <span class="badge text-bg-secondary fw-normal">pág. {{ o.pagina }}</span>
+            <span class="badge text-bg-light border fw-normal">{{ o.porcentaje }}%</span>
+            <div class="mt-1">{% if o.puntos_ini %}… {% endif %}{{ o.antes }}<mark>{{ o.coincidencia }}</mark>{{ o.despues }}{% if o.puntos_fin %} …{% endif %}</div>
+          </div>
+          {% endfor %}
+        </details>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    {% if total_paginas > 1 %}
+    <nav aria-label="Páginas de resultados">
+      <ul class="pagination justify-content-center flex-wrap">
+        <li class="page-item {{ 'disabled' if pagina == 1 }}">
+          <a class="page-link" href="{{ url_for('inicio', q=q, umbral=umbral, pagina=pagina - 1) }}">&laquo; Anterior</a>
+        </li>
+        {% set ns = namespace(previo=0) %}
+        {% for n in range(1, total_paginas + 1) %}
+          {% if n == 1 or n == total_paginas or (n - pagina)|abs <= 2 %}
+            {% if n - ns.previo > 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+            <li class="page-item {{ 'active' if n == pagina }}">
+              <a class="page-link" href="{{ url_for('inicio', q=q, umbral=umbral, pagina=n) }}">{{ n }}</a>
+            </li>
+            {% set ns.previo = n %}
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if pagina == total_paginas }}">
+          <a class="page-link" href="{{ url_for('inicio', q=q, umbral=umbral, pagina=pagina + 1) }}">Siguiente &raquo;</a>
+        </li>
+      </ul>
+    </nav>
+    {% endif %}
+  {% endif %}
+</div>
+</body>
+</html>
