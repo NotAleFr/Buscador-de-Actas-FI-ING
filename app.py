@@ -1,16 +1,50 @@
+import threading
 from urllib.parse import urlparse
 
 from flask import Flask, flash, redirect, render_template, request, url_for
 
 import db
+import indexer
 import scraper
 import search
 
 app = Flask(__name__)
 app.secret_key = "buscador-actas-local"
 _cache = {"firma": None, "indice": None}
+_updateLock = threading.Lock()
+_updateState = {"running": False, "phase": "", "summary": "", "error": ""}
 
 POR_PAGINA = 20
+
+
+def RunUpdateWorker():
+    conn = None
+    try:
+        conn = db.conectar()
+        session = scraper.NewSession()
+
+        _updateState["phase"] = "1/3 Rastreando URLs fuente..."
+        newCount = scraper.CrawlAllSources(conn, session)
+
+        _updateState["phase"] = "2/3 Descargando PDFs pendientes..."
+        okCount, failedCount = scraper.DownloadPending(conn, session)
+
+        _updateState["phase"] = "3/3 Indexando PDFs descargados..."
+        indexer.indexar(conn)
+
+        _updateState["summary"] = (
+            f"Actualización completada: {newCount} PDFs nuevos registrados, "
+            f"{okCount} descargados, {failedCount} fallidos."
+        )
+        _updateState["error"] = ""
+    except Exception as err:
+        _updateState["error"] = str(err)
+    finally:
+        if conn is not None:
+            conn.close()
+        _updateState["phase"] = ""
+        _updateState["running"] = False
+        _updateLock.release()
 
 
 def paginar(items, pagina, por_pagina=POR_PAGINA):
@@ -75,6 +109,7 @@ def inicio():
         indice=indice,
         sin_texto=sin_texto,
         n_errores=n_errores,
+        actualizacion=dict(_updateState),
     )
 
 
@@ -104,6 +139,7 @@ def estado():
         n_indexados=n_indexados,
         sin_texto=sin_texto,
         fallidos=fallidos,
+        actualizacion=dict(_updateState),
     )
 
 
@@ -121,11 +157,30 @@ def agregar_fuente():
         cur = conn.execute("INSERT OR IGNORE INTO sources(url) VALUES (?)", (clean_url,))
         conn.commit()
         if cur.rowcount:
-            flash("URL agregada. Ejecuta la actualización para rastrear e indexar sus actas.", "success")
+            flash("URL agregada. Usa el botón Actualizar actas para rastrear e indexar sus documentos.", "success")
         else:
             flash("Esa URL ya estaba registrada.", "warning")
     finally:
         conn.close()
+    return redirect(url_for("estado"))
+
+
+@app.route("/actualizar", methods=["POST"])
+def actualizar_actas():
+    if not _updateLock.acquire(blocking=False):
+        flash("Ya hay una actualización en curso.", "info")
+        return redirect(url_for("estado"))
+
+    _updateState["running"] = True
+    _updateState["phase"] = "Iniciando actualización..."
+    _updateState["summary"] = ""
+    _updateState["error"] = ""
+    worker = threading.Thread(target=RunUpdateWorker, daemon=True)
+    worker.start()
+    flash(
+        "Actualización iniciada. La primera vez puede tardar varios minutos; recarga esta página para ver el avance.",
+        "info",
+    )
     return redirect(url_for("estado"))
 
 

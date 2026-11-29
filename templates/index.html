@@ -44,8 +44,18 @@
     </div>
   </form>
 
-  {% if not indice.chunks %}
-    <div class="alert alert-warning">Todavía no hay documentos indexados. Ejecuta <code>python main.py update</code> para descargar e indexar las actas.</div>
+  {% if actualizacion.running %}
+    <div class="alert alert-info d-flex justify-content-between align-items-center gap-2">
+      <span>Actualización en curso: <strong>{{ actualizacion.phase }}</strong></span>
+      <a href="{{ url_for('estado') }}" class="alert-link">Ver estado</a>
+    </div>
+  {% elif not indice.chunks %}
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span>Todavía no hay documentos indexados. Haz clic para descargar e indexar las actas (la primera vez puede tardar varios minutos).</span>
+      <form method="post" action="{{ url_for('actualizar_actas') }}" class="m-0">
+        <button type="submit" class="btn btn-warning btn-sm fw-semibold">Actualizar actas</button>
+      </form>
+    </div>
   {% elif enviada and not q %}
     <div class="alert alert-warning">Escribe una consulta para buscar.</div>
   {% elif enviada and not resultados %}

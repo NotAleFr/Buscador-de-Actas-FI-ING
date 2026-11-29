@@ -18,7 +18,25 @@
 </nav>
 
 <div class="container pb-4" style="max-width: 900px;">
-  <h1 class="h3 mb-3">Estado del sistema y fuentes</h1>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Estado del sistema y fuentes</h1>
+    <form method="post" action="{{ url_for('actualizar_actas') }}" class="m-0">
+      <button type="submit" class="btn btn-primary" {% if actualizacion.running %}disabled{% endif %}>
+        {% if actualizacion.running %}Actualizando...{% else %}Actualizar actas{% endif %}
+      </button>
+    </form>
+  </div>
+
+  {% if actualizacion.running %}
+  <div class="alert alert-info d-flex justify-content-between align-items-center gap-2">
+    <span><strong>{{ actualizacion.phase }}</strong> La primera actualización puede tardar varios minutos.</span>
+    <a href="{{ url_for('estado') }}" class="btn btn-outline-primary btn-sm">Recargar estado</a>
+  </div>
+  {% elif actualizacion.error %}
+  <div class="alert alert-danger">Error durante la actualización: {{ actualizacion.error }}</div>
+  {% elif actualizacion.summary %}
+  <div class="alert alert-success">{{ actualizacion.summary }}</div>
+  {% endif %}
 
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}

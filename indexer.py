@@ -1,4 +1,5 @@
 import argparse
+import os
 import re
 
 import pymupdf  # PyMuPDF
@@ -37,7 +38,7 @@ def indexar(conn):
     print(f"{len(docs)} documento(s) por indexar")
     for d in docs:
         try:
-            with pymupdf.open(config.BASE_DIR / d["local_path"]) as pdf:
+            with pymupdf.open(os.path.join(config.BASE_DIR, d["local_path"])) as pdf:
                 paginas = [(n, p.get_text()) for n, p in enumerate(pdf, start=1)]
         except Exception as e:
             conn.execute("UPDATE documents SET indexed=3, error=? WHERE id=?", (str(e), d["id"]))
