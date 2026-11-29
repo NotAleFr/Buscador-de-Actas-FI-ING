@@ -25,3 +25,20 @@ python -m venv .venv
 
 pip install -r requirements.txt
 ```
+
+## Ejecución
+
+Cada paso se puede ejecutar por separado o en un solo comando.
+
+| Acción | Comando |
+|---|---|
+| Rastrear, descargar e indexar todo | `python main.py update` |
+| Iniciar el buscador web | `python main.py web` (o `python app.py`) en `http://127.0.0.1:5000` |
+| Solo rastrear y registrar PDFs | `python scraper.py crawl` |
+| Descargar PDFs pendientes | `python scraper.py download` |
+| Descargar solo N documentos | `python scraper.py download --limit 5` |
+| Rastrear y descargar | `python scraper.py run` |
+| Ver resumen de descargas | `python scraper.py status` |
+| Indexar PDFs descargados | `python indexer.py` |
+| Listar PDFs sin texto o con error | `python indexer.py --report` |
+| Probar búsqueda desde consola | `python search.py "consejo divisional"` |

@@ -45,7 +45,7 @@
   </form>
 
   {% if not indice.chunks %}
-    <div class="alert alert-warning">Todavía no hay documentos indexados. Ejecuta <code>python scraper.py run</code> y después <code>python indexer.py</code>.</div>
+    <div class="alert alert-warning">Todavía no hay documentos indexados. Ejecuta <code>python main.py update</code> para descargar e indexar las actas.</div>
   {% elif enviada and not q %}
     <div class="alert alert-warning">Escribe una consulta para buscar.</div>
   {% elif enviada and not resultados %}
